@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <!-- Saver Market build: V8 final SEO + localized homepages + content SEO + session resilience -->
+    <!-- Saver Market build: V8.1 bandwidth optimization + V8 final SEO + session resilience -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Saver Market | تسوق أونلاين في سوريا</title>
@@ -6247,7 +6247,7 @@ html[dir="rtl"] .saver-order-picker{
                     <div class="card-gallery">
                         <div class="tag-badge" style="background:var(--charcoal);">Coming Soon</div>
                         <div class="gallery-slides">
-                            <img class="gallery-slide" src="${product.images[0]}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\'><rect width=\'100\' height=\'100\' fill=\'%232C3539\'/><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'sans-serif\' font-size=\'10\' fill=\'%23FFFDF9\'>${product.sku}</text></svg>';" style="width:100%;" alt="${titleStr}">
+                            <img class="gallery-slide" loading="lazy" decoding="async" src="${product.images[0]}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\'><rect width=\'100\' height=\'100\' fill=\'%232C3539\'/><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'sans-serif\' font-size=\'10\' fill=\'%23FFFDF9\'>${product.sku}</text></svg>';" style="width:100%;" alt="${titleStr}">
                         </div>
                     </div>
                     <div class="card-body">
@@ -6289,6 +6289,13 @@ html[dir="rtl"] .saver-order-picker{
                 const slides = slider.querySelectorAll('.gallery-slide');
                 const oldSlide = slides[oldIndex];
                 const newSlide = slides[newIndex];
+
+                // Bandwidth optimization: inactive product-card images do not
+                // receive a network URL until the shopper actually navigates to them.
+                if (newSlide && newSlide.dataset && newSlide.dataset.src && !newSlide.getAttribute('src')) {
+                    newSlide.src = newSlide.dataset.src;
+                    newSlide.removeAttribute('data-src');
+                }
 
                 if(oldSlide && newSlide && oldSlide !== newSlide) {
                     const forward = direction > 0;
@@ -6867,7 +6874,7 @@ aboutSlides[current].classList.add("active");
             card.innerHTML=`<div class="card-gallery">
                 <div class="tag-badge">${currentLanguage==='ar'?p.badgeAr:p.badgeEn}</div>
                 <button class="wishlist-btn ${wishlistItems.has(p.sku.replace('#',''))?'active':''}" onclick="toggleWishlistState('${p.id}',this,event)"><i class="fas fa-heart"></i></button>
-                <div class="gallery-slides" id="gallery-slider-${p.id}" dir="ltr">${p.images.map((img,i)=>`<img loading="lazy" class="gallery-slide ${i===p.currentImgIndex?'active':''}" src="${img}" alt="${title} ${i+1}" draggable="false">`).join('')}</div>
+                <div class="gallery-slides" id="gallery-slider-${p.id}" dir="ltr">${p.images.map((img,i)=>{const activeIndex=p.currentImgIndex||0;const isActive=i===activeIndex;return `<img loading="lazy" decoding="async" fetchpriority="${isActive?'auto':'low'}" class="gallery-slide ${isActive?'active':''}" ${isActive?`src="${img}"`:`data-src="${img}"`} alt="${title} ${i+1}" draggable="false">`;}).join('')}</div>
                 <div class="gallery-nav" dir="ltr"><button type="button" class="gallery-arrow" aria-label="Previous image" onclick="event.stopPropagation();changeProductGallery('${p.id}',-1)"><i class="fas fa-chevron-left"></i></button><button type="button" class="gallery-arrow" aria-label="Next image" onclick="event.stopPropagation();changeProductGallery('${p.id}',1)"><i class="fas fa-chevron-right"></i></button></div>
                 <div class="gallery-dots" id="gallery-dots-${p.id}">${p.images.map((_,i)=>`<span class="gallery-dot ${i===p.currentImgIndex?'active':''}"></span>`).join('')}</div>
             </div><div class="card-body">${p.brand?`<div class="product-brand">${p.brand}</div>`:''}<div class="product-meta-line"><span class="product-sku sku-copy" onclick="copySku('${p.sku}')">${p.sku}</span><span class="stock-status ${p.availability==='In Stock'?'in-stock':p.availability==='Low Stock'?'low-stock':'out-stock'}">${p.availability}</span></div><h3 class="product-title product-title-link" role="link" tabindex="0" onclick="displayDedicatedProductDetailsPage(\'${p.id}\')" onkeydown="if(event.key===\'Enter\')displayDedicatedProductDetailsPage(\'${p.id}\')">${title}</h3><p class="product-desc">${desc}</p><div class="price-row"><div class="price-group"><span class="product-price">${formatPrice(p.price)}</span>${p.oldPrice&&p.oldPrice>p.price?`<span class="old-price">${formatPrice(p.oldPrice)}</span><span class="discount-pill">-${discount}%</span>`:''}</div><div class="qty-select-wrapper"><button class="qty-btn" onclick="adjustCardLocalQty('${p.id}',-1)">-</button><span class="qty-val" id="qty-val-${p.id}">1</span><button class="qty-btn" onclick="adjustCardLocalQty('${p.id}',1)">+</button></div></div><div class="card-actions"><button class="btn-card-add" ${p.availability==='Out of Stock'?'disabled style="opacity:.5"':''} onclick="pushToBagAction('${p.id}',false,this)"><i class="fas fa-shopping-basket"></i><span>${translations[currentLanguage].add_cart}</span></button><button class="btn-view-details" onclick="displayDedicatedProductDetailsPage('${p.id}')">${translations[currentLanguage].view_det}</button></div></div>`;
@@ -7524,7 +7531,7 @@ aboutSlides[current].classList.add("active");
 
         box.innerHTML = results.length ? results.map(p => `
             <button class="floating-search-result" onclick="openSearchProduct('${p.id}')">
-                <img src="${p.images[0]}" alt="">
+                <img loading="lazy" decoding="async" src="${p.images[0]}" alt="">
                 <div>
                     <strong>${isArabic() ? p.nameAr : p.nameEn}</strong>
                     <small>${categoryLabel(p.category)} · ${p.sku}</small>
@@ -8021,7 +8028,7 @@ aboutSlides[current].classList.add("active");
             .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
             .slice(0, 10);
 
-        rail.innerHTML = source.map(product => {
+        rail.innerHTML = source.map((product, productIndex) => {
             const title = currentIsArabic() ? product.nameAr : product.nameEn;
             const rawImage = Array.isArray(product.images)
                 ? product.images.find(Boolean)
@@ -8032,7 +8039,9 @@ aboutSlides[current].classList.add("active");
                 <button class="mobile-home-product" type="button"
                         onclick="displayDedicatedProductDetailsPage('${product.id}')">
                     <img src="${image}" alt="${title}"
-                         loading="eager" decoding="async"
+                         loading="${productIndex < 2 ? 'eager' : 'lazy'}"
+                         fetchpriority="${productIndex < 2 ? 'high' : 'low'}"
+                         decoding="async"
                          data-product-id="${product.id}">
                     <div class="mobile-home-product-info">
                         <strong>${title}</strong>
