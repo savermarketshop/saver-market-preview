@@ -8458,7 +8458,6 @@ document.addEventListener("DOMContentLoaded", function () {
         window.renderMobileHomeProducts();
 
         document.querySelectorAll("#mobileHomeProducts img").forEach((img, index) => {
-            img.loading = "eager";
             img.decoding = "async";
 
             img.addEventListener("error", function retryHomepageImage() {
@@ -8881,14 +8880,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         window.renderMobileHomeProducts();
         const images = [...document.querySelectorAll("#mobileHomeProducts img")];
-        images.forEach(img => {
-            img.loading = "eager";
-            if (!img.complete) {
-                const source = img.getAttribute("src");
-                img.removeAttribute("src");
-                requestAnimationFrame(() => img.setAttribute("src", source));
-            }
-        });
         return images.length > 0;
     }
 
