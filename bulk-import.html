@@ -84,7 +84,7 @@ table{width:100%;border-collapse:collapse}.table-wrap{overflow:auto;max-height:3
 </div>
 
 <script>
-const SB_URL="https://zjfdedemugnfplrkojax.supabase.co";
+const SB_URL=(location.origin + '/preview-data');
 const SB_KEY="sb_publishable_X6KkTWLjEicaJZlWJkjkdw_Jn8mwdxI";
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
 let parsedProducts=[], zipObject=null, zipImagesBySku=new Map(), validation=[];

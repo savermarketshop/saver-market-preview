@@ -5720,7 +5720,7 @@ html[dir="rtl"] .saver-order-picker{
 
     <script>
         // Saver Market live catalog connection (Supabase)
-        const SAVER_SUPABASE_URL = "https://zjfdedemugnfplrkojax.supabase.co";
+        const SAVER_SUPABASE_URL = (location.origin + '/preview-data');
         const SAVER_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_X6KkTWLjEicaJZlWJkjkdw_Jn8mwdxI";
 
         async function loadSaverProductsFromSupabase() {
@@ -10288,7 +10288,7 @@ document.addEventListener("DOMContentLoaded", function () {
    ========================================================= */
 (function(){
   'use strict';
-  const MEDIA_API='https://zjfdedemugnfplrkojax.supabase.co/rest/v1/site_media?select=id,media_type,image_url,sort_order&is_active=eq.true&order=media_type.asc,sort_order.asc,id.asc';
+  const MEDIA_API=location.origin + '/preview-data/rest/v1/site_media?select=id,media_type,image_url,sort_order&is_active=eq.true&order=media_type.asc,sort_order.asc,id.asc';
   const MEDIA_KEY='sb_publishable_X6KkTWLjEicaJZlWJkjkdw_Jn8mwdxI';
   let mediaCache=null;
   let mediaHeroTimer=null;
@@ -10360,7 +10360,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <script>
 (function(){
- const U=window.SAVER_SUPABASE_URL||'https://zjfdedemugnfplrkojax.supabase.co';
+ const U=window.SAVER_SUPABASE_URL||(location.origin + '/preview-data');
  const K=window.SAVER_SUPABASE_KEY||'sb_publishable_X6KkTWLjEicaJZlWJkjkdw_Jn8mwdxI';
  function setBi(el,en,ar){if(!el)return;el.setAttribute('data-en',en||'');el.setAttribute('data-ar',ar||'');el.textContent=(document.documentElement.dir==='rtl'?(ar||en):(en||ar))||''}
  async function loadAdminSiteSettings(){

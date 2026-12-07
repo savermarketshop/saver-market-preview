@@ -707,7 +707,7 @@ textarea{min-height:90px;resize:vertical}input:focus,textarea:focus,select:focus
 </div>
 
 <script>
-const SUPABASE_URL="https://zjfdedemugnfplrkojax.supabase.co";
+const SUPABASE_URL=(location.origin + '/preview-data');
 const SUPABASE_KEY="sb_publishable_X6KkTWLjEicaJZlWJkjkdw_Jn8mwdxI";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let allProducts=[], currentProductImages=[];

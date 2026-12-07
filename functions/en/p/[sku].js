@@ -1,3 +1,4 @@
+import {previewRead} from '../../../preview-fixtures/catalog.js';
 import '../../../catalog/product-images.js';
 const SUPABASE_URL = "https://zjfdedemugnfplrkojax.supabase.co";
 const SUPABASE_KEY = "sb_publishable_X6KkTWLjEicaJZlWJkjkdw_Jn8mwdxI";
@@ -17,12 +18,12 @@ function categoryLabel(v,lang){return lang==="ar"?(CATEGORY_AR[v]||v):v;}
 
 async function fetchProduct(sku){
   const fields=["id","sku","name_en","name_ar","description_en","description_ar","price_syp","availability","stock_qty","category","brand","is_active","product_images(image_url,sort_order)"].join(",");
-  async function querySku(value){const endpoint=`${SUPABASE_URL}/rest/v1/products?select=${encodeURIComponent(fields)}&is_active=eq.true&sku=eq.${encodeURIComponent(value)}&limit=1`;const response=await fetch(endpoint,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,Accept:"application/json"}});if(!response.ok)throw new Error(`Supabase ${response.status}`);const rows=await response.json();return Array.isArray(rows)?rows[0]:null;}
+  async function querySku(value){const endpoint=`${SUPABASE_URL}/rest/v1/products?select=${encodeURIComponent(fields)}&is_active=eq.true&sku=eq.${encodeURIComponent(value)}&limit=1`;const response=await previewRead(endpoint,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,Accept:"application/json"}});if(!response.ok)throw new Error(`Supabase ${response.status}`);const rows=await response.json();return Array.isArray(rows)?rows[0]:null;}
   return (await querySku(sku))||(await querySku(`#${sku}`));
 }
 async function fetchApprovedReviews(productId){
   if(!productId)return [];
-  try{const endpoint=`${SUPABASE_URL}/rest/v1/product_reviews?product_id=eq.${encodeURIComponent(productId)}&status=eq.approved&select=rating,review_title,review_text,customer_name,created_at&order=created_at.desc&limit=20`;const r=await fetch(endpoint,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,Accept:"application/json"}});if(!r.ok)return [];const rows=await r.json();return Array.isArray(rows)?rows.filter(x=>Number(x.rating)>0):[];}catch(_){return []}
+  try{const endpoint=`${SUPABASE_URL}/rest/v1/product_reviews?product_id=eq.${encodeURIComponent(productId)}&status=eq.approved&select=rating,review_title,review_text,customer_name,created_at&order=created_at.desc&limit=20`;const r=await previewRead(endpoint,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,Accept:"application/json"}});if(!r.ok)return [];const rows=await r.json();return Array.isArray(rows)?rows.filter(x=>Number(x.rating)>0):[];}catch(_){return []}
 }
 function dataFor(product,sku,lang){
   const arName=clean(product.name_ar)||clean(product.name_en)||sku,enName=clean(product.name_en)||clean(product.name_ar)||sku;

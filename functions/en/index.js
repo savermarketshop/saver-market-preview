@@ -1,3 +1,4 @@
+import {previewRead} from '../../preview-fixtures/catalog.js';
 const SUPABASE_URL="https://zjfdedemugnfplrkojax.supabase.co";
 const SUPABASE_KEY="sb_publishable_X6KkTWLjEicaJZlWJkjkdw_Jn8mwdxI";
 const SITE_URL="https://savermarketshop.com";
@@ -32,7 +33,7 @@ async function getIndexHtml(context){
 async function fetchCategories(){
   try{
     const endpoint=`${SUPABASE_URL}/rest/v1/products?select=category&is_active=eq.true&order=created_at.desc`;
-    const r=await fetch(endpoint,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,Accept:"application/json"}});
+    const r=await previewRead(endpoint,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`,Accept:"application/json"}});
     if(!r.ok)return [];
     const rows=await r.json(),seen=new Set();
     for(const row of Array.isArray(rows)?rows:[]){const c=clean(row?.category);if(c)seen.add(c)}
