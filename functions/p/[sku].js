@@ -1,3 +1,4 @@
+import '../../catalog/product-images.js';
 const SUPABASE_URL = "https://zjfdedemugnfplrkojax.supabase.co";
 const SUPABASE_KEY = "sb_publishable_X6KkTWLjEicaJZlWJkjkdw_Jn8mwdxI";
 const SITE_URL = "https://savermarketshop.com";
@@ -32,7 +33,7 @@ function dataFor(product,sku,lang){
   const suffix=lang==="ar"?`تسوق أونلاين من Saver Market مع التوصيل داخل سوريا ودمشق. رمز المنتج ${sku}.`:`Shop online from Saver Market with delivery across Syria, including Damascus. SKU ${sku}.`;
   const description=clip([lead,suffix].filter(Boolean).join(" "),360);
   const title=clip(lang==="ar"?`${name} | شراء أونلاين في سوريا | Saver Market`:`${name} | Buy Online in Syria | Saver Market`,110);
-  const images=Array.isArray(product.product_images)?product.product_images.slice().sort((a,b)=>Number(a?.sort_order||0)-Number(b?.sort_order||0)).map(x=>absoluteImage(x?.image_url)).filter(Boolean):[];
+  const images=Array.isArray(product.product_images)?product.product_images.slice().sort((a,b)=>Number(a?.sort_order||0)-Number(b?.sort_order||0)).map(x=>absoluteImage(globalThis.saverProductImageUrl(x?.image_url))).filter(Boolean):[];
   const canonical=`${SITE_URL}/${lang}/p/${encodeURIComponent(sku)}`;
   const altLang=lang==="ar"?"en":"ar";
   const alternate=`${SITE_URL}/${altLang}/p/${encodeURIComponent(sku)}`;

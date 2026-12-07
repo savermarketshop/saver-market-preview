@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="/catalog/product-images.js"></script>
     <!-- Saver Market build: V8.1 bandwidth optimization + V8 final SEO + session resilience -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -66,6 +67,7 @@
       ]
     }
     </script>
+    <link rel="preconnect" href="https://images.savermarketshop.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -5835,7 +5837,7 @@ html[dir="rtl"] .saver-order-picker{
                 const dbImages = usingSupabase && Array.isArray(item.product_images)
                     ? [...item.product_images]
                         .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))
-                        .map(img => img.image_url)
+                        .map(img => saverProductImageUrl(img.image_url))
                         .filter(Boolean)
                     : [];
 

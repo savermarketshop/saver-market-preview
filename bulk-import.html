@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="/catalog/product-images.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Saver Market Bulk Import</title>
@@ -23,6 +24,7 @@ table{width:100%;border-collapse:collapse}.table-wrap{overflow:auto;max-height:3
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pill{padding:6px 10px;background:var(--light);border-radius:999px;color:var(--green);font-weight:700;font-size:.82rem}
 @media(max-width:720px){.grid,.stats{grid-template-columns:1fr}.wrap{padding:14px}}
 </style>
+<script src="/catalog/admin-images.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -211,39 +213,14 @@ function productPayload(r){
   };
 }
 
-async function clearExistingImages(productId){
-  const {data:old,error}=await sb.from('product_images').select('id,storage_path').eq('product_id',productId);
-  if(error)throw error;
-  const paths=(old||[]).map(x=>x.storage_path).filter(Boolean);
-  if(paths.length){
-    const {error:se}=await sb.storage.from('product-images').remove(paths);
-    if(se)throw se;
-  }
-  const {error:de}=await sb.from('product_images').delete().eq('product_id',productId);
-  if(de)throw de;
-}
-
 async function importOne(r,index,total){
   const payload=productPayload(r);
   log(`[${index}/${total}] ${r.sku} — saving product`);
   const {data:p,error:pe}=await sb.from('products').upsert(payload,{onConflict:'sku'}).select('id,sku').single();
   if(pe)throw pe;
-  await clearExistingImages(p.id);
-
-  const imgs=zipImagesBySku.get(r.sku)||[];
-  let order=1;
-  for(const item of imgs){
-    const bytes=await item.entry.async('blob');
-    const ext=fileExt(item.name);
-    const path=`${r.sku}/${String(order).padStart(2,'0')}.${ext}`;
-    log(`    image ${order}/${imgs.length}: ${item.name}`);
-    const {error:ue}=await sb.storage.from('product-images').upload(path,bytes,{upsert:true,contentType:bytes.type||undefined,cacheControl:'3600'});
-    if(ue)throw ue;
-    const {data:u}=sb.storage.from('product-images').getPublicUrl(path);
-    const {error:ie}=await sb.from('product_images').insert({product_id:p.id,image_url:u.publicUrl,storage_path:path,sort_order:order});
-    if(ie)throw ie;
-    order++;
-  }
+  const images = zipImagesBySku.get(r.sku) || [];
+  // Extract one ZIP entry at a time on mobile.
+  await saverSaveProductImages(sb, p.id, images.map(item => () => item.entry.async('blob')), true);
 }
 
 $('startImport').onclick=async()=>{

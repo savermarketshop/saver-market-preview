@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="/catalog/product-images.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Saver Admin</title>
@@ -362,6 +363,7 @@ textarea{min-height:90px;resize:vertical}input:focus,textarea:focus,select:focus
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Saver Admin">
 
+<script src="/catalog/admin-images.js"></script>
 </head>
 <body>
 
@@ -768,9 +770,9 @@ function renderProducts(){
   });
   $('productsBody').innerHTML=rows.length?rows.map(p=>{
     const imgs=(p.product_images||[]).sort((a,b)=>a.sort_order-b.sort_order);
-    const first=imgs[0]?.image_url||'';
+    const first=saverProductImageUrl(imgs[0]?.image_url)||'';
     return `<tr>
-      <td>${first?`<img class="thumb" src="${first}" alt="">`:`<div class="thumb"></div>`}</td>
+      <td>${first?`<img class="thumb" loading="lazy" decoding="async" src="${esc(first)}" alt="">`:`<div class="thumb"></div>`}</td>
       <td><strong>${p.sku}</strong></td><td>${p.name_en}<div class="subtle">${p.name_ar||''}</div></td>
       <td>${money(p.price_syp)}</td><td>${p.stock_qty??0}</td>
       <td><span class="status ${p.is_active?'':'inactive'}">${p.is_active?'Active':'Inactive'}</span></td>
@@ -891,29 +893,15 @@ $('addProductBtn').onclick=()=>openModal();$('closeModal').onclick=closeModal;$(
 
 window.editProduct=id=>{const p=allProducts.find(x=>x.id===id);if(p)openModal(p)}
 function renderExistingImages(){
-  $('existingImages').innerHTML=currentProductImages.map(img=>`<div class="image-box"><img src="${img.image_url}" alt=""><button type="button" onclick="removeImage(${img.id})">×</button></div>`).join('');
+  $('existingImages').innerHTML=currentProductImages.map(img=>`<div class="image-box"><img loading="lazy" decoding="async" src="${esc(saverProductImageUrl(img.image_url))}" alt=""><button type="button" onclick="removeImage(${img.id})">×</button></div>`).join('');
 }
 window.removeImage=async id=>{
   const img=currentProductImages.find(x=>x.id===id);if(!img)return;
   if(!confirm('Delete this image?'))return;
-  if(img.storage_path){const {error:se}=await sb.storage.from('product-images').remove([img.storage_path]);if(se){alert(se.message);return}}
   const {error}=await sb.from('product_images').delete().eq('id',id);if(error){alert(error.message);return}
   currentProductImages=currentProductImages.filter(x=>x.id!==id);renderExistingImages();
 };
 
-async function uploadImages(productId,sku,files,startOrder){
-  let order=startOrder;
-  for(const file of files){
-    const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
-    const safeSku=sku.replace(/[^a-zA-Z0-9_-]/g,'_');
-    const path=`${safeSku}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
-    const {error:upErr}=await sb.storage.from('product-images').upload(path,file,{cacheControl:'3600',upsert:false});
-    if(upErr)throw upErr;
-    const {data:urlData}=sb.storage.from('product-images').getPublicUrl(path);
-    const {error:dbErr}=await sb.from('product_images').insert({product_id:productId,image_url:urlData.publicUrl,storage_path:path,sort_order:order++});
-    if(dbErr)throw dbErr;
-  }
-}
 $('productForm').addEventListener('submit',async e=>{
   e.preventDefault();clearMsg($('formMessage'));$('saveProductBtn').disabled=true;$('saveProductBtn').textContent='Saving...';
   try{
@@ -937,7 +925,7 @@ $('productForm').addEventListener('submit',async e=>{
       const {data,error}=await sb.from('products').insert(payload).select('id').single();if(error)throw error;productId=data.id;
     }
     const files=[...$('images').files];
-    if(files.length)await uploadImages(productId,payload.sku,files,currentProductImages.length+1);
+    if(files.length)await saverSaveProductImages(sb, productId, files, false);
     showMsg($('formMessage'),'Product saved successfully.','success');await loadProducts();setTimeout(closeModal,650);
   }catch(err){console.error(err);showMsg($('formMessage'),err.message||'Could not save product.')}
   finally{$('saveProductBtn').disabled=false;$('saveProductBtn').textContent='Save Product'}
@@ -945,8 +933,6 @@ $('productForm').addEventListener('submit',async e=>{
 
 window.deleteProduct=async id=>{
   const p=allProducts.find(x=>x.id===id);if(!p||!confirm(`Delete ${p.sku} permanently?`))return;
-  const imgs=p.product_images||[];const paths=imgs.map(x=>x.storage_path).filter(Boolean);
-  if(paths.length){const {error}=await sb.storage.from('product-images').remove(paths);if(error){alert('Storage delete failed: '+error.message);return}}
   const {error}=await sb.from('products').delete().eq('id',id);if(error){alert(error.message);return}
   await loadProducts();
 };
@@ -1393,24 +1379,12 @@ function bulkProductPayload(r){
   };
 }
 
-async function bulkClearExistingImages(productId){
-  const {data:old,error}=await sb.from('product_images').select('id,storage_path').eq('product_id',productId);if(error)throw error;
-  const paths=(old||[]).map(x=>x.storage_path).filter(Boolean);if(paths.length){const {error:se}=await sb.storage.from('product-images').remove(paths);if(se)throw se}
-  const {error:de}=await sb.from('product_images').delete().eq('product_id',productId);if(de)throw de;
-}
-
 async function bulkImportOne(r,index,total){
   const payload=bulkProductPayload(r);bulkLog(`[${index}/${total}] ${r.sku} — saving product`);
   const {data:p,error:pe}=await sb.from('products').upsert(payload,{onConflict:'sku'}).select('id,sku').single();if(pe)throw pe;
-  await bulkClearExistingImages(p.id);
-  const imgs=bulkZipImagesBySku.get(r.sku)||[];let order=1;
-  for(const item of imgs){
-    const bytes=await item.entry.async('blob'),ext=bulkFileExt(item.name),path=`${r.sku}/${String(order).padStart(2,'0')}.${ext}`;
-    bulkLog(`    image ${order}/${imgs.length}: ${item.name}`);
-    const {error:ue}=await sb.storage.from('product-images').upload(path,bytes,{upsert:true,contentType:bytes.type||undefined,cacheControl:'3600'});if(ue)throw ue;
-    const {data:u}=sb.storage.from('product-images').getPublicUrl(path);
-    const {error:ie}=await sb.from('product_images').insert({product_id:p.id,image_url:u.publicUrl,storage_path:path,sort_order:order});if(ie)throw ie;order++;
-  }
+  const images = bulkZipImagesBySku.get(r.sku) || [];
+  // Extract one ZIP entry at a time on mobile.
+  await saverSaveProductImages(sb, p.id, images.map(item => () => item.entry.async('blob')), true);
 }
 
 async function bulkStartImport(){
