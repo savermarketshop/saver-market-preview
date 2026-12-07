@@ -7603,7 +7603,7 @@ aboutSlides[current].classList.add("active");
 
         const originalDetails = window.displayDedicatedProductDetailsPage;
         if (typeof originalDetails === "function" && !originalDetails.__luxuryEnhanced) {
-            const enhanced = function (id) {
+            const enhanced = function (productId) {
                 const result = originalDetails.apply(this, arguments);
                 const product = productsDatabase.find(p => p.id === productId);
                 configureStickyBar(product);
@@ -10114,6 +10114,7 @@ document.addEventListener("DOMContentLoaded", function () {
   };
   window.saverCustomerRest = rest;
   window.saverCustomerLoadOrders = loadOrders;
+  window.saverCustomerRenderTurnstiles = saverRenderTurnstiles;
   window.saverCustomerAuthMessage = authMessage;
 
   window.addEventListener('load',()=>{initializeCustomerFeatures().catch(console.warn)});
@@ -10215,7 +10216,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <div class="saver-account-card"><h3>${lang('Account benefits','مزايا الحساب')}</h3><p>${lang('When signed in, your cart, wishlist, delivery details and orders can be kept with your account.','بعد تسجيل الدخول، سنحفظ سلتك والمفضلة وبيانات التوصيل والطلبات في حسابك.')}</p><div class="saver-orders-list"><div class="saver-order-row"><div><strong>${lang('Saved cart','سلة محفوظة')}</strong><small>${lang('Continue shopping on another device','تابع التسوق من جهاز آخر')}</small></div><i class="fas fa-cart-shopping"></i></div><div class="saver-order-row"><div><strong>${lang('My Orders','طلباتي')}</strong><small>${lang('View orders and their details','شاهد الطلبات وتفاصيلها')}</small></div><i class="fas fa-receipt"></i></div><div class="saver-order-row"><div><strong>${lang('Saved addresses','العناوين المحفوظة')}</strong><small>${lang('Keep Home, Work or another address','احفظ عنوان المنزل أو العمل أو عنواناً آخر')}</small></div><i class="fas fa-location-dot"></i></div></div></div>
       </div>`;
       document.querySelectorAll('.saver-auth-tab').forEach(b=>b.onclick=function(){document.querySelectorAll('.saver-auth-tab').forEach(x=>x.classList.remove('active'));this.classList.add('active');document.getElementById('saverLoginForm').style.display=this.dataset.authTab==='login'?'grid':'none';document.getElementById('saverSignupForm').style.display=this.dataset.authTab==='signup'?'grid':'none';});
-      saverRenderTurnstiles();
+      window.saverCustomerRenderTurnstiles();
       return;
     }
 
